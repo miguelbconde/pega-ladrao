@@ -801,31 +801,50 @@ function shaker(t,vol){
   const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=NOISE;f.type='highpass';f.frequency.value=6000;g.gain.value=vol;
   src.connect(f);f.connect(g);g.connect(master);src.start(t);
 }
-/* samba-enredo em chiptune (original): onda quadrada na melodia, cavaquinho de pulso, surdo, tamborim e ganzá */
-const SAMBA_CH=[[48,[60,64,67]],[45,[61,64,67,69]],[50,[62,65,69]],[43,[59,62,65,67]]];
-const SAMBA_MEL=mkVib([[0,72,2],[2,76,2],[4,79,3],[7,76,1],[8,77,2],[10,76,2],[12,74,4],[16,73,2],[18,76,2],[20,81,3],[23,79,1],[24,77,2],[26,76,2],[28,74,4],
-  [32,74,2],[34,77,2],[36,81,3],[39,77,1],[40,76,2],[42,74,2],[44,72,4],[48,71,2],[50,74,2],[52,77,2],[54,79,2],[56,77,2],[58,74,2],[60,72,4]]);
-const TAMB=[1,0,1,1,0,1,0,1,0,1,0,1,1,0,1,0],CAVA=[2,5,7,10,13,15],SX=.13;
+/* samba de gafieira em 8 bits (original, no espírito dos cinejornais esportivos):
+   naipe de metais, surdo de 1ª e 2ª, caixa com acento no "e-a", tamborim, agogô e cuíca, com o balanço do samba */
+const SAMBA_CH=[[48,[64,67,69,72]],[45,[61,64,67,70]],[50,[65,69,72,74]],[43,[65,67,71,74]]];
+const SAMBA_MEL=mkVib([[2,72,1],[3,76,2],[6,79,2],[8,81,3],[11,79,1],[12,76,2],[14,74,2],
+  [18,73,1],[19,76,2],[22,79,2],[24,81,2],[27,79,1],[28,76,4],
+  [34,74,1],[35,77,2],[38,81,2],[40,84,3],[43,81,1],[44,77,2],[46,76,2],
+  [48,74,2],[51,71,1],[52,74,2],[55,77,1],[56,79,3],[59,77,1],[60,74,2],[62,71,2]]);
+const TAMB=[1,0,1,1,0,1,0,1,0,1,0,1,1,0,1,0],STAB=[3,6,10,14],AGO={0:880,2:660,3:880,6:660,8:880,11:660,12:880,14:660},SWING=[0,.29,.52,.77],SX=.15;
 function chip(fr,t,dur,vol,type='square',slide=0){
   const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(fr,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,fr+slide),t+dur);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);
 }
-function hit(t,vol,freq,type){
+function brass(fr,t,dur,vol){
+  const f=AC.createBiquadFilter(),g=AC.createGain();f.type='lowpass';f.frequency.setValueAtTime(900,t);f.frequency.linearRampToValueAtTime(2400,t+.04);f.Q.value=2;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol*.8,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  for(const det of[-6,6]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=fr;o.detune.value=det;o.connect(f);o.start(t);o.stop(t+dur+.02)}
+  f.connect(g);g.connect(master);
+}
+function cuica(t,up){
+  const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  if(up){o.frequency.setValueAtTime(380,t);o.frequency.linearRampToValueAtTime(820,t+.09);o.frequency.linearRampToValueAtTime(600,t+.16)}
+  else{o.frequency.setValueAtTime(700,t);o.frequency.linearRampToValueAtTime(330,t+.14)}
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.07,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g);g.connect(master);o.start(t);o.stop(t+.2);
+}
+function hit(t,vol,freq,type,len=.06){
   if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate*.08,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)}
-  const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=NOISE;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.06);
-  src.connect(f);f.connect(g);g.connect(master);src.start(t);src.stop(t+.08);
+  const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=NOISE;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  src.connect(f);f.connect(g);g.connect(master);src.start(t);src.stop(t+len+.02);
 }
 function samba(){
   while(bNext<AC.currentTime+.3){
-    const t=bNext,st=bStep%64,chunk=Math.floor(st/16),[bs,ch]=SAMBA_CH[chunk],b8=st%8;
-    if(b8===0)chip(110,t,.18,.22,'sine',-60);                       // surdo de marcação (leve)
-    if(b8===4)chip(90,t,.32,.38,'sine',-45);                        // surdo de resposta (forte)
-    if(b8===0||b8===3)chip(mf(bs-12),t,.12,.09,'triangle');
-    if(b8===4||b8===6)chip(mf(bs-5),t,.12,.08,'triangle');
-    if(TAMB[st%16])hit(t,.10,3800,'bandpass');                      // tamborim
-    hit(t,st%2?.025:.05,7000,'highpass');                           // ganzá
-    if(CAVA.includes(st%16))ch.forEach(n=>chip(mf(n+12),t,.07,.012,'square'));
-    const m=SAMBA_MEL[st];if(m)chip(mf(m[0]),t,SX*m[1]*.9,.035,'square');
+    const st=bStep%64,pos=st%4,t=bNext-pos*SX+SWING[pos]*4*SX;      // balanço: semicolcheias desiguais
+    const chunk=Math.floor(st/16),[bs,ch]=SAMBA_CH[chunk],b8=st%8;
+    if(b8===0)chip(105,t,.12,.25,'sine',-35);                       // surdo de 2ª (abafado, no 1)
+    if(b8===4)chip(78,t,.42,.45,'sine',-30);                        // surdo de 1ª (aberto, no 2)
+    if(b8===0)chip(mf(bs-12),t,.13,.10,'triangle');
+    if(b8===3||b8===4)chip(mf(bs-17),t,b8===4?.26:.1,.10,'triangle');
+    if(b8===7)chip(mf(bs-12),t,.1,.08,'triangle');
+    hit(t,pos===3?.075:pos===0?.04:.022,1800,'bandpass',.05);       // caixa: acento no "a"
+    if(TAMB[st%16])hit(t,.09,4600,'bandpass',.035);                  // tamborim
+    if(AGO[st%16])chip(AGO[st%16],t,.07,.018,'square');              // agogô
+    if(st%16===6)cuica(t,true);if(st%32===30)cuica(t,false);         // cuíca
+    if(STAB.includes(st%16))ch.forEach(n=>brass(mf(n),t,.13,.018));  // naipe de metais
+    const m=SAMBA_MEL[st];if(m)brass(mf(m[0]),t,SX*m[1]*.95,.05);   // trompete
     bNext+=SX;bStep++;
   }
 }
