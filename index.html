@@ -751,22 +751,37 @@ function music(){
     mNext+=.16;mStep++;
   }
 }
-/* bossa nova da abertura: Cmaj7 | Am7 | Dm7 | G7 */
-const BCH=[[60,64,67,71],[57,60,64,67],[62,65,69,72],[55,59,62,65]],BBS=[48,45,50,43];
-const BMEL=[76,0,74,72,0,74,0,0, 72,0,71,69,0,72,0,0, 74,0,72,0,69,0,72,74, 71,0,0,67,0,0,0,0,
-            76,0,74,72,0,79,0,0, 77,0,76,74,0,72,0,0, 74,0,72,0,71,0,69,71, 72,0,0,0,0,0,0,0];
-const BHIT=[1,0,0,1,0,0,1,0, 0,0,1,0,1,0,0,0];
-let bStep=0,bNext=0;
+/* música de elevador de shopping, em bossa nova (original): piano elétrico, vibrafone, baixo e chocalho */
+const PROG=[ // [baixo, acorde]
+  [41,[57,60,64,67]],[41,[57,60,64,67]],[43,[58,62,65,69]],[36,[58,62,64,69]],
+  [45,[55,60,64,69]],[38,[54,60,63,66]],[43,[58,62,65,69]],[36,[58,64,67,72]]];
+const VIB=[[0,72,3],[3,69,1],[4,67,4],[10,64,2],[12,65,2],[14,67,2],[16,69,3],[19,70,1],[20,72,4],[26,70,2],[28,69,2],[30,67,2],
+           [32,76,3],[35,74,1],[36,72,4],[42,75,2],[44,74,2],[46,72,2],[48,70,3],[51,69,1],[52,67,4],[58,64,2],[60,65,2],[62,67,2]];
+const VIBM={};for(const[st,n,d]of VIB)VIBM[st]=[n,d];
+const COMP=[0,3,6,10,13],EIGHTH=.26;
+let bStep=0,bNext=0,NOISE=null;
+function voice(fr,t,dur,vol,type,attack=.01,trem=0){
+  vol*=2.4;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(fr,t);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  if(trem){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=trem;lg.gain.value=vol*.35;l.connect(lg);lg.connect(g.gain);l.start(t);l.stop(t+dur+.05)}
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);
+}
+function shaker(t,vol){
+  if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate*.08,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)}
+  const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=NOISE;f.type='highpass';f.frequency.value=6000;g.gain.value=vol;
+  src.connect(f);f.connect(g);g.connect(master);src.start(t);
+}
 function titleMusic(){
   if(!AC||muted||!G.ready||!(G.state==='title'||G.state==='over'||(G.state==='msg'&&G.msg&&/^FASE /.test(G.msg.lines[0])))){if(AC)bNext=0;return}
   if(bNext<AC.currentTime){bNext=AC.currentTime+.08;bStep=0}
-  while(bNext<AC.currentTime+.3){
-    const w=bNext-AC.currentTime,bar=Math.floor(bStep/8)%4,e=bStep%8,ch=BCH[bar];
-    if(e===0)tone(mf(BBS[bar]),.4,'triangle',.07,0,w);
-    if(e===3)tone(mf(BBS[bar]+7),.3,'triangle',.05,0,w);
-    if(BHIT[bStep%16])ch.forEach(n=>tone(mf(n),.22,'sine',.018,0,w));
-    const m=BMEL[bStep%64];if(m)tone(mf(m),.3,'triangle',.035,0,w);
-    bNext+=.21;bStep++;
+  while(bNext<AC.currentTime+.35){
+    const t=bNext,bar=Math.floor(bStep/8)%8,e=bStep%8,[bs,ch]=PROG[bar];
+    if(e===0||e===4)voice(mf(bs),t,EIGHTH*2.6,.09,'sine',.02);
+    if(e===3||e===7)voice(mf(bs+7),t,EIGHTH*1.2,.06,'sine',.02);
+    if(COMP.includes(bStep%16))ch.forEach(n=>{voice(mf(n),t,EIGHTH*2.2,.014,'sine',.015);voice(mf(n+12),t,EIGHTH*1.2,.004,'triangle',.01)});
+    const m=VIBM[bStep%64];if(m)voice(mf(m[0]),t,EIGHTH*m[1]+.6,.04,'sine',.005,5.5);
+    shaker(t,e%4===2?.07:.035);
+    bNext+=EIGHTH;bStep++;
   }
 }
 function setMute(v){muted=v;if(master)master.gain.value=v?0:1;$('smw').style.display=v?'none':'';try{localStorage.setItem('pegaladrao.mute',v?'1':'0')}catch(e){}}
