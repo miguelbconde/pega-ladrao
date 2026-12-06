@@ -249,7 +249,7 @@ function updObs(dt){
 }
 
 /* ---------- guarda ---------- */
-function nearElev(){if(cop.f>=4||cop.y!==0||cop.exitCool>0||cop.inElev)return null;const easy=G.diff==='facil';return ES.find(e=>Math.abs(cop.x-e.x)<(easy?18:10)&&e.state==='stop'&&e.pos===cop.f&&doorOpen(e)>(easy?.5:.85))||null}
+function nearElev(){if(cop.f>=4||cop.y!==0||cop.exitCool>0||cop.inElev||inp.l||inp.r)return null;const easy=G.diff==='facil';return ES.find(e=>Math.abs(cop.x-e.x)<(easy?18:10)&&e.state==='stop'&&e.pos===cop.f&&doorOpen(e)>(easy?.5:.85))||null}
 const copX=()=>cop.inElev?cop.el.x:cop.x;
 function canDown(){return cop.f>=1&&!cop.ride&&!cop.inElev&&cop.y===0&&Math.abs(cop.x-arrX(cop.f))<18}
 function copP(){const r=cop.ride;return r.dir>0?r.p0+(1-r.p0)*Math.min(1,r.t/r.dur):Math.max(0,1-r.t/RIDE)}
@@ -401,35 +401,36 @@ const FAC=['#c8553d','#2f7f6f','#c98f22','#4a6fa5','#8e5aa0','#3d8f5a','#b5654a'
 const SHOPS=[['SUCOS','LIVROS','SORVETES','BOLOS','PADARIA','FLORES'],['BRINQUEDOS','GIBIS','SAPATOS','BIKES','ÓTICA','MALAS'],['DISCOS','PRAIA','JOGOS','ESPORTES','PAPELARIA','CHÁS'],['CINEMA','PIPOCA','DOCES','PIZZA','CAFÉ','MAPAS']];
 const OY=[96,74,52,30];
 let camX=0;
+// fachada: janelas e lojas só nos vãos livres entre escadas de serviço e elevadores
+const FACADE=[['win',4,291],['shop',346,446],['win',512,662],['shop',670,770],['win',778,928],['shop',994,1094],['win',1149,1436]];
+function drawWin(f,x0,w){
+  const wx=x0-camX;if(wx>W||wx+w<0)return;
+  ctx.save();ctx.beginPath();ctx.rect(wx+3,27,w-6,84);ctx.clip();
+  const L=land((G.level-1)%3),off=Math.floor(camX*.35);
+  for(let k=-1;k<2;k++)ctx.drawImage(L,(-off%640)+k*640,27-OY[f]);
+  ctx.restore();
+  ctx.fillStyle='#4b5560';ctx.fillRect(wx,24,w,3);ctx.fillRect(wx,111,w,3);ctx.fillRect(wx,24,3,90);ctx.fillRect(wx+w-3,24,3,90);
+  const n=Math.max(1,Math.round(w/36));for(let m=1;m<n;m++)ctx.fillRect(Math.round(wx+m*w/n),27,2,84);ctx.fillRect(wx+3,62,w-6,2);
+  ctx.fillStyle='#d8d0c0';ctx.fillRect(wx,114,w,10);
+}
+function drawShop(f,i,x0){
+  const sx=x0-camX;if(sx>W||sx+100<0)return;
+  const c=FAC[(f*3+i)%FAC.length];
+  ctx.fillStyle=c;ctx.fillRect(sx,24,100,100);
+  ctx.fillStyle='#f6f1e6';ctx.fillRect(sx+4,27,92,12);
+  txt(SHOPS[f][(i*2+f)%SHOPS[f].length],sx+50,29,c,'center');
+  for(let k=0;k<8;k++){ctx.fillStyle=k%2?'#f6f1e6':c;ctx.fillRect(sx+2+k*12,42,12,6)}
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx,48,100,2);
+  ctx.fillStyle='#d9e7ea';ctx.fillRect(sx+8,54,84,70);
+  ctx.fillStyle='#b9c9cc';for(let y=66;y<124;y+=14)ctx.fillRect(sx+8,y,84,2);
+  const r=mulberry(f*10+i);
+  for(let y=60;y<120;y+=14)for(let x=sx+11;x<sx+88;x+=7){if(r()<.7){ctx.fillStyle=FAC[Math.floor(r()*FAC.length)];ctx.fillRect(x,y,4,5)}}
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(sx+14,56,3,66);ctx.fillRect(sx+20,56,1,66);
+  ctx.fillStyle='#4b5560';ctx.fillRect(sx+8,54,84,2);ctx.fillRect(sx+49,54,2,70);
+}
 function drawFloor(f){
   ctx.fillStyle=WALL[f];ctx.fillRect(0,VT,W,VB-VT);
-  for(let i=0;i<6;i++){
-    const wx=i*240-camX;
-    if(wx<W&&wx+140>0){
-      ctx.save();ctx.beginPath();ctx.rect(wx+3,27,134,84);ctx.clip();
-      const L=land((G.level-1)%3),off=Math.floor(camX*.35);
-      for(let k=-1;k<2;k++)ctx.drawImage(L,(-off%640)+k*640+0,27-OY[f]);
-      ctx.restore();
-      ctx.fillStyle='#4b5560';ctx.fillRect(wx,24,140,3);ctx.fillRect(wx,111,140,3);ctx.fillRect(wx,24,3,90);ctx.fillRect(wx+137,24,3,90);
-      for(let m=1;m<4;m++)ctx.fillRect(wx+m*35,27,2,84);ctx.fillRect(wx+3,62,134,2);
-      ctx.fillStyle='#d8d0c0';ctx.fillRect(wx,114,140,10);
-    }
-    const sx=wx+140;
-    if(sx<W&&sx+100>0){
-      const c=FAC[(f*3+i)%FAC.length];
-      ctx.fillStyle=c;ctx.fillRect(sx+2,24,96,100);
-      ctx.fillStyle='#f6f1e6';ctx.fillRect(sx+6,27,88,12);
-      txt(SHOPS[f][i],sx+50,29,c,'center');
-      for(let s=0;s<8;s++){ctx.fillStyle=s%2?'#f6f1e6':c;ctx.fillRect(sx+2+s*12,42,12,6)}
-      ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx+2,48,96,2);
-      ctx.fillStyle='#d9e7ea';ctx.fillRect(sx+8,54,84,70);
-      ctx.fillStyle='#b9c9cc';for(let y=66;y<124;y+=14)ctx.fillRect(sx+8,y,84,2);
-      const r=mulberry(f*10+i);
-      for(let y=60;y<120;y+=14)for(let x=sx+11;x<sx+88;x+=7){if(r()<.7){ctx.fillStyle=FAC[Math.floor(r()*FAC.length)];ctx.fillRect(x,y,4,5)}}
-      ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(sx+14,56,3,66);ctx.fillRect(sx+20,56,1,66);
-      ctx.fillStyle='#4b5560';ctx.fillRect(sx+8,54,84,2);ctx.fillRect(sx+49,54,2,70);
-    }
-  }
+  let si=0;for(const[t,x0,x1]of FACADE){if(t==='win')drawWin(f,x0,x1-x0);else drawShop(f,si++,x0)}
   ctx.fillStyle='#cdc3b0';ctx.fillRect(0,VT,W,CEIL-VT);
   ctx.fillStyle='#fff2c2';for(let x=-(camX%48)+10;x<W;x+=48)ctx.fillRect(x,CEIL-3,14,2);
   drawSvc(f);
@@ -444,7 +445,7 @@ function sign(x,y,label,up,bg){ctx.font='8px '+FONT;const w=Math.round(ctx.measu
 function drawSvc(f){
   for(const d of SVC){
     const x=d-camX;if(x<-30||x>W+30)continue;
-    ctx.fillStyle='#d6c9b2';ctx.fillRect(x-16,24,32,FY-24);ctx.fillStyle='#c4b69c';ctx.fillRect(x-16,24,2,FY-24);ctx.fillRect(x+14,24,2,FY-24);
+    ctx.fillStyle='rgba(0,0,0,.06)';ctx.fillRect(x-20,24,40,FY-24);
     const open=DOORS.some(o=>o.f===f&&o.x===d);
     ctx.fillStyle='#4b5560';ctx.fillRect(x-11,FY-37,22,37);
     if(open){ctx.fillStyle='#1f2328';ctx.fillRect(x-9,FY-35,18,35);ctx.fillStyle='#3c4248';for(let i=0;i<5;i++)ctx.fillRect(x-9+i*3,FY-6-i*6,8,2)}
@@ -479,6 +480,8 @@ function drawEsc(f){
 function drawElev(f){for(const e of ES)drawOneElev(e,f)}
 function drawOneElev(e,f){
   const x=e.x-camX;if(x<-40||x>W+40)return;
+  ctx.fillStyle='rgba(0,0,0,.06)';ctx.fillRect(x-22,24,44,FY-24);
+  if(cop.el===e){ctx.fillStyle='#f2c230';ctx.fillRect(x-18,82,36,42)}
   ctx.fillStyle='#8d969e';ctx.fillRect(x-16,84,32,40);
   const here=e.state==='stop'&&e.pos===f,o=here?doorOpen(e):0;
   ctx.fillStyle='#f3e4ae';ctx.fillRect(x-12,88,24,36);ctx.fillStyle='#d9c98f';ctx.fillRect(x-12,118,24,6);
@@ -549,6 +552,13 @@ function drawWorld(f){
   }
   ctx.restore();
   for(const p of FX)if(p.f===f)txt(p.s,p.x-camX,Math.round(FY-34-(1.2-p.t)*14),'#fff7d6','center');
+  if(cop.inElev){
+    const e=cop.el,n=Math.round(e.pos),open=e.state==='stop'&&doorOpen(e)>.85;
+    const l1='NO ELEVADOR: '+(n===0?'TÉRREO':n+'º PISO'),l2=open?'APERTE BAIXO PARA SAIR':'ESPERE A PORTA ABRIR';
+    ctx.font='8px '+FONT;const bw=Math.round(Math.max(ctx.measureText(l1).width,ctx.measureText(l2).width))+20;
+    const bx=Math.round((W-bw)/2);ctx.fillStyle='rgba(20,24,30,.9)';ctx.fillRect(bx,26,bw,26);ctx.fillStyle='#f2c230';ctx.fillRect(bx,26,bw,1);ctx.fillRect(bx,51,bw,1);
+    txt(l1,W/2,30,'#f2c230','center');txt(l2,W/2,40,open?'#7fe08a':'#9fb0bf','center');
+  }
   ctx.restore();
 }
 function drawHUD(){
