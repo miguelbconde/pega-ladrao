@@ -48,12 +48,13 @@ canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges}
 <script>
 {
 const W=320,H=180,WW=1440,VT=14,VB=138,FY=124,CEIL=22,RIDE=1.2;
-const SPEED=120,JV=155,GR=520,PEN=7,ESPD=0.8,ESTOP=1.8,TIME0=90;
+const SPEED=120,JV=155,GR=520,PEN=7,ESPD=0.8,ESTOP0=1.8,TIME0=90;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const FONT='"Silkscreen", monospace';
 
 /* ---------- utilidades ---------- */
+const estop=()=>G.diff==='facil'?3.4:ESTOP0;   // no fácil a porta fica aberta mais tempo
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -183,7 +184,7 @@ function newRound(){
   cop={f:0,x:WW-60,y:0,vy:0,dir:-1,duck:false,stun:0,inv:0,inElev:false,el:null,ride:null,exitCool:0,anim:0};
   const kd=kindOf(G.level);
   T={kind:kd,K:KINDS[kd],f:1,x:720,dir:1,ride:null,mode:'up',target:upX(1),think:0,lurk:0,cool:0,anim:0,caught:false,esc:false,svcCool:0,throwT:.8,pause:0,speed:Math.min(102,68+5*(G.level-1)+KINDS[kd].spd)};
-  ES=EX.map(x=>({x,pos:Math.floor(rnd(0,4)),state:'stop',t:rnd(.4,ESTOP),dir:Math.random()<.5?1:-1}));
+  ES=EX.map(x=>({x,pos:Math.floor(rnd(0,4)),state:'stop',t:rnd(.4,estop()),dir:Math.random()<.5?1:-1}));
   G.time=TIME0;FX=[];PJ=[];DOORS=[];spawn();
 }
 const HINTS=['PULE NA ESCADA PARA SUBIR MAIS ALTO','PULE CRIANÇAS, CÃES E CARRINHOS','ABAIXE PARA DESVIAR DOS AVIÕES'];
@@ -211,11 +212,11 @@ function caught(){
 }
 
 /* ---------- elevador ---------- */
-function doorOpen(e){if(e.state!=='stop')return 0;const el=ESTOP-e.t;return clamp(Math.min(el,e.t)/.25,0,1)}
+function doorOpen(e){if(e.state!=='stop')return 0;const el=estop()-e.t;return clamp(Math.min(el,e.t)/.25,0,1)}
 function updElev(dt){
   for(const e of ES){
     if(e.state==='stop'){e.t-=dt;if(e.t<=0){if(e.pos>=3)e.dir=-1;if(e.pos<=0)e.dir=1;e.state='move';e.target=e.pos+e.dir}}
-    else{e.pos+=e.dir*ESPD*dt;if((e.dir>0&&e.pos>=e.target)||(e.dir<0&&e.pos<=e.target)){e.pos=e.target;e.state='stop';e.t=ESTOP;if(cop.el===e||(!cop.inElev&&cop.f===e.pos&&Math.abs(cop.x-e.x)<120))SFX.ding()}}
+    else{e.pos+=e.dir*ESPD*dt;if((e.dir>0&&e.pos>=e.target)||(e.dir<0&&e.pos<=e.target)){e.pos=e.target;e.state='stop';e.t=estop();if(cop.el===e||(!cop.inElev&&cop.f===e.pos&&Math.abs(cop.x-e.x)<120))SFX.ding()}}
   }
 }
 
@@ -248,7 +249,7 @@ function updObs(dt){
 }
 
 /* ---------- guarda ---------- */
-function nearElev(){if(cop.f>=4||cop.y!==0||cop.exitCool>0||cop.inElev)return null;return ES.find(e=>Math.abs(cop.x-e.x)<10&&e.state==='stop'&&e.pos===cop.f&&doorOpen(e)>.85)||null}
+function nearElev(){if(cop.f>=4||cop.y!==0||cop.exitCool>0||cop.inElev)return null;const easy=G.diff==='facil';return ES.find(e=>Math.abs(cop.x-e.x)<(easy?18:10)&&e.state==='stop'&&e.pos===cop.f&&doorOpen(e)>(easy?.5:.85))||null}
 const copX=()=>cop.inElev?cop.el.x:cop.x;
 function canDown(){return cop.f>=1&&!cop.ride&&!cop.inElev&&cop.y===0&&Math.abs(cop.x-arrX(cop.f))<18}
 function copP(){const r=cop.ride;return r.dir>0?r.p0+(1-r.p0)*Math.min(1,r.t/r.dur):Math.max(0,1-r.t/RIDE)}
