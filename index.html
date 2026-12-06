@@ -198,7 +198,7 @@ function newRound(){
 const HINTS=['PULE NA ESCADA PARA SUBIR MAIS ALTO','PULE CRIANÇAS, CÃES E CARRINHOS','ABAIXE PARA DESVIAR DOS AVIÕES'];
 function showLevel(){
   newRound();
-  say(['FASE '+G.level+': '+T.K.name,T.K.hint,HINTS[G.level-1]||'ELE ESTÁ CADA VEZ MAIS RÁPIDO!',G.level===1?'AMPULHETAS DÃO +5 SEGUNDOS':''].filter(Boolean),G.level===1?3.6:3,()=>{G.state='play'});
+  say(['FASE '+G.level+': '+T.K.name,T.K.hint,HINTS[G.level-1]||'ELE ESTÁ CADA VEZ MAIS RÁPIDO!',G.level===1?'AMPULHETAS DÃO +5 SEGUNDOS':''].filter(Boolean),G.level===1?3.6:3,()=>{G.state='count';G.cnt=5.999;G.cntLast=6});
 }
 function say(lines,t,then){G.state='msg';G.msg={lines,t,then}}
 function startGame(){G.caps=0;G.lives=3;G.level=1;showLevel()}
@@ -396,6 +396,11 @@ function update(dt){
     if(G.state==='play'&&!cop.ride&&!cop.inElev&&!T.ride&&cop.f===T.f&&Math.abs(cop.x-T.x)<9)caught();
     if(G.state==='play'&&G.time<=0){G.time=0;loseLife('O TEMPO ACABOU!')}
   }else if(G.state==='msg'){G.msg.t-=dt;if(G.msg.t<=0)G.msg.then()}
+  else if(G.state==='count'){
+    G.cnt-=dt;const n=Math.ceil(G.cnt-1);
+    if(n<G.cntLast){G.cntLast=n;if(n>0)tone(880,.12,'sine',.12);else tone(1320,.35,'sine',.14)}
+    if(G.cnt<=0)G.state='play';
+  }
   else if(G.state==='escape'){G.escT+=dt;if(G.escT>4.2)loseLife('O '+T.K.name+' FUGIU!')}
   for(const p of FX)p.t-=dt;FX=FX.filter(p=>p.t>0);
   inp.up=false;music();titleMusic();
@@ -722,6 +727,11 @@ function render(){
   drawWorld(vf);drawHUD();drawMap();
   if(G.state==='msg')panel(G.msg.lines.filter(Boolean));
   if(G.state==='paused')panel(['PAUSA','TOQUE PARA CONTINUAR']);
+  if(G.state==='count'){
+    const n=Math.ceil(G.cnt-1),lab=n>0?String(n):'JÁ!',cx=W/2,cy=Math.round((VT+VB)/2);
+    const hw=n>0?30:46;ctx.fillStyle='rgba(20,24,30,.85)';ctx.fillRect(cx-hw,cy-24,hw*2,48);ctx.fillStyle=n>0?'#ffd400':'#22b14c';ctx.fillRect(cx-hw,cy-24,hw*2,2);ctx.fillRect(cx-hw,cy+22,hw*2,2);
+    txt(lab,cx,cy-14,n>0?'#ffd400':'#22b14c','center',32);
+  }
   if(G.state==='over')panel(['FIM DE JOGO','VOCÊ CHEGOU À FASE '+G.level,'MELHOR FASE ('+(G.diff==='facil'?'FÁCIL':'DIFÍCIL')+'): '+rec[G.diff],'TOQUE PARA CONTINUAR']);
 }
 
@@ -750,27 +760,18 @@ const SFX={
   plane:()=>tone(600,.5,'sawtooth',.035,-450),
   bye:()=>[784,659,784,523].forEach((f,i)=>tone(f,.16,'square',.04,0,i*.18))
 };
-const MEL=[69,0,72,0,76,0,74,72,69,0,72,0,74,0,72,69,67,0,71,0,74,0,72,71,67,0,71,0,69,0,0,0];
-const BAS=[45,0,45,0,52,0,52,0,45,0,45,0,52,0,52,0,43,0,43,0,50,0,50,0,43,0,43,0,45,0,45,0];
 const mf=m=>440*Math.pow(2,(m-69)/12);
-let mStep=0,mNext=0;
-function music(){
-  if(!AC||muted||G.state!=='play')return;
-  if(mNext<AC.currentTime)mNext=AC.currentTime+.05;
-  while(mNext<AC.currentTime+.25){
-    const w=mNext-AC.currentTime,m=MEL[mStep%32],b=BAS[mStep%32];
-    if(m)tone(mf(m),.14,'square',.018,0,w);if(b)tone(mf(b),.15,'triangle',.05,0,w);
-    mNext+=.16;mStep++;
-  }
-}
+function music(){}
 /* música de elevador de shopping, em bossa nova (original): piano elétrico, vibrafone, baixo e chocalho */
-const PROG=[ // [baixo, acorde]
-  [41,[57,60,64,67]],[41,[57,60,64,67]],[43,[58,62,65,69]],[36,[58,62,64,69]],
-  [45,[55,60,64,69]],[38,[54,60,63,66]],[43,[58,62,65,69]],[36,[58,64,67,72]]];
-const VIB=[[0,72,3],[3,69,1],[4,67,4],[10,64,2],[12,65,2],[14,67,2],[16,69,3],[19,70,1],[20,72,4],[26,70,2],[28,69,2],[30,67,2],
-           [32,76,3],[35,74,1],[36,72,4],[42,75,2],[44,74,2],[46,72,2],[48,70,3],[51,69,1],[52,67,4],[58,64,2],[60,65,2],[62,67,2]];
-const VIBM={};for(const[st,n,d]of VIB)VIBM[st]=[n,d];
-const COMP=[0,3,6,10,13],EIGHTH=.26;
+const mkVib=v=>{const m={};for(const[st,n,d]of v)m[st]=[n,d];return m};
+const SONGS={
+  abertura:{eighth:.26,vol:1,prog:[[41,[57,60,64,67]],[41,[57,60,64,67]],[43,[58,62,65,69]],[36,[58,62,64,69]],[45,[55,60,64,69]],[38,[54,60,63,66]],[43,[58,62,65,69]],[36,[58,64,67,72]]],
+    vib:mkVib([[0,72,3],[3,69,1],[4,67,4],[10,64,2],[12,65,2],[14,67,2],[16,69,3],[19,70,1],[20,72,4],[26,70,2],[28,69,2],[30,67,2],[32,76,3],[35,74,1],[36,72,4],[42,75,2],[44,74,2],[46,72,2],[48,70,3],[51,69,1],[52,67,4],[58,64,2],[60,65,2],[62,67,2]])},
+  jogo:{eighth:.2,vol:.75,prog:[[38,[53,57,60,64]],[43,[53,59,64,69]],[36,[52,55,59,62]],[45,[55,58,61,64]],[38,[53,57,60,64]],[43,[53,59,64,69]],[40,[55,59,62,67]],[45,[55,58,61,64]]],
+    vib:mkVib([[0,69,1],[1,72,1],[2,74,2],[4,72,1],[5,69,1],[6,67,2],[8,65,1],[9,67,1],[10,69,2],[12,71,4],[16,72,1],[17,71,1],[18,69,2],[20,67,2],[22,64,2],[24,65,2],[26,67,2],[28,69,4],
+      [32,69,1],[33,72,1],[34,74,2],[36,76,2],[38,74,2],[40,72,2],[42,71,2],[44,69,4],[48,67,1],[49,69,1],[50,71,2],[52,72,2],[54,74,2],[56,72,2],[58,69,2],[60,65,4]])}
+};
+const COMP=[0,3,6,10,13];let curSong=null;
 let bStep=0,bNext=0,NOISE=null;
 function voice(fr,t,dur,vol,type,attack=.01,trem=0){
   vol*=2.4;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(fr,t);
@@ -784,16 +785,23 @@ function shaker(t,vol){
   src.connect(f);f.connect(g);g.connect(master);src.start(t);
 }
 function titleMusic(){
-  if(!AC||muted||!G.ready||!(G.state==='title'||G.state==='over'||(G.state==='msg'&&G.msg&&/^FASE /.test(G.msg.lines[0])))){if(AC)bNext=0;return}
-  if(bNext<AC.currentTime){bNext=AC.currentTime+.08;bStep=0}
+  let song=null;
+  if(AC&&!muted&&G.ready){
+    if(G.state==='title'||G.state==='over'||(G.state==='msg'&&G.msg&&/^FASE /.test(G.msg.lines[0]))||G.state==='count')song='abertura';
+    else if(G.state==='play')song='jogo';
+  }
+  if(!song){bNext=0;curSong=null;return}
+  if(song!==curSong){curSong=song;bStep=0;bNext=Math.max(bNext,AC.currentTime+.08)}
+  if(bNext<AC.currentTime){bNext=AC.currentTime+.08}
+  const S=SONGS[song],E=S.eighth,v=S.vol;
   while(bNext<AC.currentTime+.35){
-    const t=bNext,bar=Math.floor(bStep/8)%8,e=bStep%8,[bs,ch]=PROG[bar];
-    if(e===0||e===4)voice(mf(bs),t,EIGHTH*2.6,.09,'sine',.02);
-    if(e===3||e===7)voice(mf(bs+7),t,EIGHTH*1.2,.06,'sine',.02);
-    if(COMP.includes(bStep%16))ch.forEach(n=>{voice(mf(n),t,EIGHTH*2.2,.014,'sine',.015);voice(mf(n+12),t,EIGHTH*1.2,.004,'triangle',.01)});
-    const m=VIBM[bStep%64];if(m)voice(mf(m[0]),t,EIGHTH*m[1]+.6,.04,'sine',.005,5.5);
-    shaker(t,e%4===2?.07:.035);
-    bNext+=EIGHTH;bStep++;
+    const t=bNext,bar=Math.floor(bStep/8)%8,e=bStep%8,[bs,ch]=S.prog[bar];
+    if(e===0||e===4)voice(mf(bs),t,E*2.6,.09*v,'sine',.02);
+    if(e===3||e===7)voice(mf(bs+7),t,E*1.2,.06*v,'sine',.02);
+    if(COMP.includes(bStep%16))ch.forEach(n=>{voice(mf(n),t,E*2.2,.014*v,'sine',.015);voice(mf(n+12),t,E*1.2,.004*v,'triangle',.01)});
+    const m=S.vib[bStep%64];if(m)voice(mf(m[0]),t,E*m[1]+.5,.04*v,'sine',.005,5.5);
+    shaker(t,(e%4===2?.07:.035)*v);
+    bNext+=E;bStep++;
   }
 }
 function setMute(v){muted=v;if(master)master.gain.value=v?0:1;$('smw').style.display=v?'none':'';try{localStorage.setItem('pegaladrao.mute',v?'1':'0')}catch(e){}}
