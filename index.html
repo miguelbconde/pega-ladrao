@@ -185,7 +185,7 @@ function spawn(){
     const nK=L>=2?(easy?((f+1)%2):1):0;for(let i=0;i<nK;i++){const x=pick();O.push({t:'kid',f,x,home:x,vx:dirv(rnd(50,70)),ph:0,v:Math.random()<.5?0:1})}
     const nC=L===2?(f%2):L>=6?2:L>=3?1:0;for(let i=0;i<nC;i++)O.push({t:'cart',f,x:pick(),vx:dirv(rnd(80,110))});
     const nP=L>=5?1:L===4?(f>=1?1:0):L===3?(f>=2?1:0):0;for(let i=0;i<nP;i++)O.push({t:'plane',f,x:pick(),vx:dirv(rnd(105,140)),ph:0});
-    const nI=easy?3:(Math.random()<.5?2:1);for(let i=0;i<nI;i++)I.push({f,x:pick(),y:Math.random()<.4?10:0,t:'clock'});
+    const nI=easy?2:1;for(let i=0;i<nI;i++)I.push({f,x:pick(),y:Math.random()<.4?10:0,t:'clock'});
   }
 }
 function newRound(){
@@ -258,7 +258,7 @@ function updObs(dt){
 /* ---------- guarda ---------- */
 function nearElev(){if(cop.f>=4||cop.y!==0||cop.exitCool>0||cop.inElev||inp.l||inp.r)return null;const easy=G.diff==='facil';return ES.find(e=>Math.abs(cop.x-e.x)<(easy?18:10)&&e.state==='stop'&&e.pos===cop.f&&doorOpen(e)>(easy?.5:.85))||null}
 const copX=()=>cop.inElev?cop.el.x:cop.x;
-function canDown(){return cop.f>=1&&!cop.ride&&!cop.inElev&&cop.y===0&&Math.abs(cop.x-arrX(cop.f))<18}
+function canDown(){return cop.f>=1&&!cop.ride&&!cop.inElev&&cop.y===0&&Math.abs(cop.x-arrX(cop.f))<26}
 function copP(){const r=cop.ride;return r.dir>0?r.p0+(1-r.p0)*Math.min(1,r.t/r.dur):Math.max(0,1-r.t/RIDE)}
 function updCop(dt){
   if(cop.ride){
@@ -446,6 +446,12 @@ function drawFloor(f){
   ctx.fillStyle='#aeb6be';ctx.fillRect(0,FY,W,VB-FY);
   ctx.fillStyle='#7d868f';ctx.fillRect(0,FY,W,1);
   ctx.fillStyle='#9ba4ad';for(let x=-(camX%24);x<W;x+=24)ctx.fillRect(x,FY+1,1,VB-FY-1);ctx.fillRect(0,FY+7,W,1);
+  if(f>=1){                                   // marca no chão onde se desce a escada
+    const ax=arrX(f)-camX,on=canDown()&&cop.f===f;
+    ctx.fillStyle=on?'#22b14c':'#d23a2a';ctx.fillRect(ax-24,FY+1,48,8);
+    for(let i=0;i<4;i++){const cx=ax-18+i*12;ctx.fillStyle='#fff';for(let k=0;k<3;k++)ctx.fillRect(cx-2+k,FY+3+k,5-2*k,1)}
+    for(let i=0;i<12;i++){ctx.fillStyle=i%2?'#1d2126':'#ffd400';ctx.fillRect(ax-24+i*4,FY-1,4,2)}
+  }
 }
 function bigArrow(x,y,up,col){ctx.fillStyle='#111';for(let i=0;i<7;i++)ctx.fillRect(x-i-1,up?y+i:y+6-i,i*2+3,1);ctx.fillStyle=col;for(let i=0;i<6;i++)ctx.fillRect(x-i,up?y+i+1:y+5-i,i*2+1,1)}
 function arrow(x,y,up,col){ctx.fillStyle=col;for(let i=0;i<4;i++)ctx.fillRect(x-i,up?y+i:y+3-i,i*2+1,1)}
@@ -480,9 +486,10 @@ function drawEsc(f){
     for(let i=0;i<4;i++){const y=FY+2+i*3+Math.round(ph*3);if(y<VB){ctx.fillStyle='#e3e8ec';ctx.fillRect(Math.round(ax-t*(4+(y-FY)*1.1))-5,y,10,1)}}
     ctx.fillStyle='rgba(170,215,230,.35)';ctx.fillRect(ax-t*12-(t>0?0:2),FY-14,2,14);ctx.fillRect(ax+t*10-(t>0?0:2),FY-14,2,14);
     ctx.fillStyle='#1d2126';ctx.fillRect(Math.min(ax-t*12,ax+t*10),FY-15,22,2);
-    for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#1d2126':'#f2c230';ctx.fillRect(ax-12+i*4,FY,4,2)}
-    sign(ax-t*24,58,'DESCE',false,'#b5543a');
-    if(canDown()&&cop.f===f)arrow(cop.x-camX,FY-30,false,'#f2c230');
+    const on=canDown()&&cop.f===f;
+    ctx.fillStyle='#55606a';ctx.fillRect(ax-1,CEIL,2,40-CEIL);
+    sign(ax+(ax<26?14:0),40,'DESCE',false,on?'#22b14c':'#d23a2a');
+    if(on)bigArrow(cop.x-camX,FY-34,false,'#22b14c');
   }
 }
 function drawElev(f){for(const e of ES)drawOneElev(e,f)}
@@ -527,7 +534,12 @@ function rideXY(f,p){return[lerp(upX(f),topX(f),p),lerp(FY,CEIL+2,p)]}
 function drawWorld(f){
   ctx.save();ctx.beginPath();ctx.rect(0,VT,W,VB-VT);ctx.clip();
   if(f===4)drawRoof();else drawFloor(f);
-  for(const it of I)if(it.f===f)spr(SP[it.t],it.x-camX,FY-it.y,1);
+  for(const it of I)if(it.f===f){
+    const x=Math.round(it.x-camX),cy=Math.round(FY-it.y-6),k=.5+.5*Math.sin(G.clock*3+it.x);
+    for(let r=11;r>=3;r-=2){ctx.fillStyle='rgba(255,236,120,'+(.10+.18*k)*(1-r/13)+')';ctx.fillRect(x-r,cy-r,r*2+1,r*2+1)}
+    spr(SP[it.t],x,FY-it.y,1);
+    if(k>.85){ctx.fillStyle='#fff';ctx.fillRect(x+5,cy-8,1,5);ctx.fillRect(x+3,cy-6,5,1)}
+  }
   for(const o of O)if(o.f===f){
     const fr=Math.floor(o.ph*4)%2,s=o.t==='dog'?SP[fr?'dogA':'dogB']:o.t==='kid'?SP['kid'+o.v+(fr?'A':'B')]:SP[o.t];
     const y=FY-oy(o),dir=o.t==='cart'?-Math.sign(o.vx)||1:Math.sign(o.vx)||1;
