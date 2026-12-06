@@ -107,8 +107,8 @@ const SP={
   drI:makeSprite([...DRTOP,...dl(LI)],DRP),drA:makeSprite([...DRTOP,...dl(LA)],DRP),drB:makeSprite([...DRTOP,...dl(LB)],DRP),
   drUp:makeSprite([...upArms(DRTOP),...dl(LI)],DRP),
   ceI:makeSprite([...CETOP,...cl(LI)],CEP),ceUp:makeSprite([...upArms(CETOP),...cl(LI)],CEP),
-  banana:makeSprite([".....KK.....","....KYYK....","..KKYYYYKK..",".KYYKYYKYYK.","KYYK.KK.KYYK","KKK......KKK"],{Y:'#ffe03a',K:'#4a2a10'}),
-  sign:makeSprite(["...YYY...","..YYYYY..","..YYKYY..",".YYKKKYY.",".YYYKYYY.",".YYKYKYY.","YYYYYYYYY","YYYYYYYYY",".Y.....Y.",".Y.....Y.","Y.......Y"],{Y:'#f2c230',K:'#1d1d1f'}),
+  banana:makeSprite([".....KK.....","....KYYK....","..KKYYYYKK..",".KYYKYYKYYK.","KYYK.KK.KYYK","KKK......KKK"],{Y:'#ffd400',K:'#4a2a10'}),
+  sign:makeSprite(["...YYY...","..YYYYY..","..YYKYY..",".YYKKKYY.",".YYYKYYY.",".YYKYKYY.","YYYYYYYYY","YYYYYYYYY",".Y.....Y.",".Y.....Y.","Y.......Y"],{Y:'#ffd400',K:'#1d1d1f'}),
   dogA:makeSprite(["..........BB..","B.........BBKB",".B.......BBBBB","..BBBBBBBBBB.K","..BBBBBBBBB...","..BBBBBBBB....","..B.B....B.B..","..B.B....B.B..",".KK.KK..KK.KK."],{B:'#a8743e',K:'#3a2a1a'}),
   dogB:makeSprite(["..........BB..","B.........BBKB",".B.......BBBBB","..BBBBBBBBBB.K","..BBBBBBBBB...","..BBBBBBBB....","...BB....BB...","...BB....BB...","..KK.....KK..."],{B:'#a8743e',K:'#3a2a1a'}),
   kid0A:makeSprite(KID_A,{H:'#3a2a1a',S:'#c98d64',K:'#1d1d1f',R:'#d2463a',B:'#3b5f9a'}),kid0B:makeSprite(KID_B,{H:'#3a2a1a',S:'#c98d64',K:'#1d1d1f',R:'#d2463a',B:'#3b5f9a'}),
@@ -117,9 +117,17 @@ const SP={
   ball:makeSprite(["...RRY...",".RRRRYYY.",".RRRRYYY.","RRRRRYYYY","WWWWWBBBB","WWWWWBBBB",".WWWWBBB.",".WWWWBBB.","...WWB..."],{R:'#d2463a',Y:'#f2c230',W:'#f4f1ea',B:'#3b82c4'}),
   cart:makeSprite(["K...............",".K..............",".KGGGGGGGGGGGGGG","..G.G.G.G.G.G.G.","..GGGGGGGGGGGGGG","...G.G.G.G.G.G..","...GGGGGGGGGGGG.","....G.........G.","....GGGGGGGGGGG.","....K.......K...","...KKK.....KKK.."],{K:'#2a2a2a',G:'#9aa4ad'}),
   plane:makeSprite(["...RRRRRRRR...","R....K...K....","RR.YYYYYYYYY.P","RRYYYYYYYYYYYP","R..YYYYYYYYY.P",".....K...K....","...RRRRRRRRR..","......K.K....."],{R:'#c8372d',Y:'#f2c230',K:'#333',P:'#b8bec4'}),
-  money:makeSprite(["...KKK...","....T....","...TTT...","..TTTTT..",".TTTGGTT.",".TTGTTTT.","TTTTGGTTT","TTTTTTGTT","TTTGGGTTT",".TTTTTTT.","..TTTTT.."],{K:'#4a3018',T:'#d8b06a',G:'#2f7d4a'}),
+  money:makeSprite(["...KKK...","....T....","...TTT...","..TTTTT..",".TTTGGTT.",".TTGTTTT.","TTTTGGTTT","TTTTTTGTT","TTTGGGTTT",".TTTTTTT.","..TTTTT.."],{K:'#4a3018',T:'#e0a030',G:'#1f7a3a'}),
   clock:makeSprite(["KKKKKKK",".G...G.",".GYYYG.","..GYG..","...Y...","..G.G..",".G.Y.G.",".GYYYG.","KKKKKKK"],{K:'#7a4a2a',G:'#bfe3ee',Y:'#f2c230'}),
 };
+function outline(s){
+  const c=document.createElement('canvas');c.width=s.w+2;c.height=s.h+2;const g=c.getContext('2d');
+  const k=document.createElement('canvas');k.width=s.w;k.height=s.h;const kg=k.getContext('2d');
+  kg.drawImage(s.c,0,0);kg.globalCompositeOperation='source-in';kg.fillStyle='#111';kg.fillRect(0,0,s.w,s.h);
+  for(const[dx,dy]of[[0,1],[2,1],[1,0],[1,2]])g.drawImage(k,dx,dy);
+  g.drawImage(s.c,1,1);return{c,w:s.w+2,h:s.h+2};
+}
+for(const k of['banana','sign','ball','cart','dogA','dogB','kid0A','kid0B','kid1A','kid1B','plane','money','clock','pasta'])SP[k]=outline(SP[k]);
 function spr(s,x,bottom,dir){
   const dx=Math.round(x-s.w/2),dy=Math.round(bottom-s.h);
   if(dir<0){ctx.save();ctx.translate(dx+s.w,dy);ctx.scale(-1,1);ctx.drawImage(s.c,0,0);ctx.restore()}
@@ -235,7 +243,6 @@ function updObs(dt){
   for(const o of O){
     if(o.f!==cop.f)continue;const[w,h]=BOX[o.t],y=oy(o);
     if(Math.abs(cop.x-o.x)<w/2+3&&cop.y<y+h&&cop.y+ch>y){
-      if(o.t==='plane'){SFX.plane();loseLife('O AVIÃOZINHO DERRUBOU VOCÊ!');return}
       if(cop.inv>0)continue;
       SFX.hit();cop.stun=o.t==='banana'?.8:.5;cop.inv=1.2;G.time-=PEN;
       float(cop.x,cop.f,(o.t==='banana'?'ESCORREGOU! ':o.t==='kid'||o.t==='dog'?'OPA! ':'')+'-'+PEN+'s');
@@ -436,10 +443,11 @@ function drawFloor(f){
   drawSvc(f);
   drawElev(f);
   drawEsc(f);
-  ctx.fillStyle='#d6ccbc';ctx.fillRect(0,FY,W,VB-FY);
-  ctx.fillStyle='#a89c88';ctx.fillRect(0,FY,W,1);
-  ctx.fillStyle='#c6bba8';for(let x=-(camX%24);x<W;x+=24)ctx.fillRect(x,FY+1,1,VB-FY-1);ctx.fillRect(0,FY+7,W,1);
+  ctx.fillStyle='#aeb6be';ctx.fillRect(0,FY,W,VB-FY);
+  ctx.fillStyle='#7d868f';ctx.fillRect(0,FY,W,1);
+  ctx.fillStyle='#9ba4ad';for(let x=-(camX%24);x<W;x+=24)ctx.fillRect(x,FY+1,1,VB-FY-1);ctx.fillRect(0,FY+7,W,1);
 }
+function bigArrow(x,y,up,col){ctx.fillStyle='#111';for(let i=0;i<7;i++)ctx.fillRect(x-i-1,up?y+i:y+6-i,i*2+3,1);ctx.fillStyle=col;for(let i=0;i<6;i++)ctx.fillRect(x-i,up?y+i+1:y+5-i,i*2+1,1)}
 function arrow(x,y,up,col){ctx.fillStyle=col;for(let i=0;i<4;i++)ctx.fillRect(x-i,up?y+i:y+3-i,i*2+1,1)}
 function sign(x,y,label,up,bg){ctx.font='8px '+FONT;const w=Math.round(ctx.measureText(label).width)+16;ctx.fillStyle=bg;ctx.fillRect(x-w/2,y,w,12);txt(label,x-w/2+3,y+2,'#fff');arrow(x+w/2-6,y+4,up,'#fff')}
 function drawSvc(f){
@@ -481,9 +489,9 @@ function drawElev(f){for(const e of ES)drawOneElev(e,f)}
 function drawOneElev(e,f){
   const x=e.x-camX;if(x<-40||x>W+40)return;
   ctx.fillStyle='rgba(0,0,0,.06)';ctx.fillRect(x-22,24,44,FY-24);
-  if(cop.el===e){ctx.fillStyle='#f2c230';ctx.fillRect(x-18,82,36,42)}
-  ctx.fillStyle='#8d969e';ctx.fillRect(x-16,84,32,40);
   const here=e.state==='stop'&&e.pos===f,o=here?doorOpen(e):0;
+  if(cop.el===e){ctx.fillStyle='#ffd400';ctx.fillRect(x-19,81,38,43)}
+  ctx.fillStyle=o>.5?'#22b14c':'#8d969e';ctx.fillRect(x-16,84,32,40);
   ctx.fillStyle='#f3e4ae';ctx.fillRect(x-12,88,24,36);ctx.fillStyle='#d9c98f';ctx.fillRect(x-12,118,24,6);
   if(cop.el===e&&here&&o>.3)spr(SP.copI,x,FY,cop.dir);
   const dw=Math.round(12*(1-o));ctx.fillStyle='#b4bcc3';ctx.fillRect(x-12,88,dw,36);ctx.fillRect(x+12-dw,88,dw,36);
@@ -493,8 +501,8 @@ function drawOneElev(e,f){
   ctx.fillStyle=here?'#7fe08a':'#f2a83a';
   if(e.state==='move'){if(e.dir>0){ctx.fillRect(x+5,78,5,1);ctx.fillRect(x+6,77,3,1);ctx.fillRect(x+7,76,1,1)}else{ctx.fillRect(x+5,76,5,1);ctx.fillRect(x+6,77,3,1);ctx.fillRect(x+7,78,1,1)}}
   else{ctx.fillRect(x+6,76,3,3)}
-  if(!cop.inElev&&!cop.ride&&cop.f===f&&nearElev()===e)arrow(x,62,true,'#f2c230');
-  if(cop.el===e&&here&&o>.85)arrow(x,62,false,'#f2c230');
+  if(!cop.inElev&&!cop.ride&&cop.f===f&&nearElev()===e)bigArrow(x,58,true,'#22b14c');
+  if(cop.el===e&&here&&o>.85)bigArrow(x,58,false,'#22b14c');
 }
 function drawGlider(x,y,withThief){
   const tri=(c,n,w)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y+n);ctx.lineTo(x-w,y+5);ctx.lineTo(x+w,y+5);ctx.closePath();ctx.fill()};
