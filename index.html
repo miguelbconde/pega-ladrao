@@ -801,61 +801,41 @@ function shaker(t,vol){
   const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=NOISE;f.type='highpass';f.frequency.value=6000;g.gain.value=vol;
   src.connect(f);f.connect(g);g.connect(master);src.start(t);
 }
-/* samba em chiptune (original): pulso 25% na melodia com vibrato, pulso 12,5% em arpejo,
-   triângulo no baixo e no surdo, ruído na caixa/tamborim/ganzá, agogô e cuíca; forma A-A'-B-breque-C, ~50 s */
-const CH={C6:[48,[60,64,67,69]],A7:[45,[61,64,67,69]],Dm7:[50,[62,65,69,72]],G7:[43,[59,62,65,67]],F6:[41,[60,62,65,69]],Fm6:[41,[60,62,65,68]],
-  Em7:[40,[59,62,64,67]],Am:[45,[60,64,69,72]],E7:[40,[59,62,64,68]],Dm:[50,[62,65,69,74]],C:[48,[60,64,67,72]]};
-const MA=[[0,67,1],[1,72,2],[3,76,1],[4,79,2],[6,76,2],[8,79,1],[9,81,2],[11,79,1],[12,76,4],[16,73,1],[17,76,2],[19,79,1],[20,81,2],[22,79,2],[24,76,2],[27,73,1],[28,69,4],
-  [32,74,1],[33,77,2],[35,81,1],[36,84,2],[38,81,2],[40,79,2],[42,77,1],[43,74,2],[46,71,2]];
-const SECS=[
-  {ch:['C6','C6','A7','A7','Dm7','G7','C6','G7'],mel:[...MA,[48,72,3],[51,76,1],[52,79,2],[54,81,2],[56,79,1],[57,77,1],[58,74,2],[60,71,2],[62,67,2]]},
-  {ch:['C6','C6','A7','A7','Dm7','G7','C6','C6'],mel:[...MA,[48,84,2],[50,81,1],[51,79,2],[54,76,2],[56,72,4]]},
-  {ch:['F6','F6','Fm6','Fm6','Em7','A7','Dm7','G7'],mel:[[0,81,3],[3,79,1],[4,77,2],[6,74,2],[8,72,1],[9,74,2],[11,77,1],[12,81,4],[16,80,3],[19,79,1],[20,77,2],[22,74,2],
-    [24,72,2],[26,68,2],[28,65,4],[32,67,1],[33,71,2],[35,74,1],[36,76,4],[40,79,2],[42,76,1],[43,73,2],[46,69,2],[48,74,1],[49,77,2],[51,81,1],[52,79,2],[54,77,2],
-    [56,76,1],[57,74,2],[59,71,1],[60,74,2],[62,79,2]]},
-  {ch:['G7','G7','G7','G7'],mel:[],brk:true},
-  {ch:['Am','E7','Am','A7','Dm','G7','C','E7'],mel:[[0,76,2],[2,72,1],[3,69,2],[6,72,2],[8,71,1],[9,68,2],[11,71,1],[12,74,4],[16,72,2],[18,76,1],[19,81,2],[22,79,2],
-    [24,77,1],[25,76,2],[27,73,1],[28,76,4],[32,77,2],[34,74,1],[35,77,2],[38,81,2],[40,79,1],[41,77,2],[43,74,1],[44,71,4],[48,72,2],[50,76,1],[51,79,2],[54,84,2],
-    [56,83,1],[57,80,2],[59,76,1],[60,74,2],[62,71,2]]}];
-const SONG=[];   // uma entrada por semicolcheia: {ch, mel, brk}
-for(const sec of SECS){const m=mkVib(sec.mel);for(let i=0;i<sec.ch.length*8;i++)SONG.push({ch:CH[sec.ch[Math.floor(i/8)]],mel:m[i],brk:!!sec.brk,first:i%8===0})}
-const TAMB=[1,0,1,1,0,1,0,1,0,1,0,1,1,0,1,0],AGO={0:1320,2:990,3:1320,6:990,8:1320,11:990,12:1320,14:990},SWING=[0,.29,.52,.77],SX=.14;
-let PW={};
-function pulse(d){if(PW[d])return PW[d];const n=40,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k++)re[k]=2/(k*Math.PI)*Math.sin(k*Math.PI*d);return PW[d]=AC.createPeriodicWave(re,im)}
-function chip(fr,t,dur,vol,type='square',slide=0,vib=false){
-  const o=AC.createOscillator(),g=AC.createGain();
-  if(type==='p25'||type==='p12')o.setPeriodicWave(pulse(type==='p25'?.25:.125));else o.type=type;
-  o.frequency.setValueAtTime(fr,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,fr+slide),t+dur);
-  if(vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(fr*.012,t+.15);l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+dur+.02)}
-  g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);
-}
-function cuica(t,up){
-  const o=AC.createOscillator(),g=AC.createGain();o.setPeriodicWave(pulse(.5));
-  if(up){o.frequency.setValueAtTime(380,t);o.frequency.linearRampToValueAtTime(820,t+.09);o.frequency.linearRampToValueAtTime(600,t+.16)}
-  else{o.frequency.setValueAtTime(700,t);o.frequency.linearRampToValueAtTime(330,t+.14)}
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.035,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g);g.connect(master);o.start(t);o.stop(t+.2);
-}
-function hit(t,vol,freq,type,len=.06){
+/* samba-jazz de shopping (original): mesma paleta da bossa da abertura — piano elétrico, vibrafone,
+   flauta, baixo acústico, surdo leve, chocalho e aro — mais rápido e em levada de samba. Forma A-A'-B-A (~32 s) */
+const SJ_CH={Fmaj7:[41,[57,60,64,65]],Gm7:[43,[58,62,65,69]],C7:[36,[58,64,67,70]],Am7:[45,[55,60,64,67]],D7:[38,[54,60,62,66]],
+  C7b9:[36,[58,61,64,67]],Bbmaj7:[46,[57,62,65,69]],Bbm6:[46,[56,61,65,67]]};
+const SJ_A=[[0,72,2],[3,69,1],[4,72,2],[6,74,2],[8,76,3],[11,74,1],[12,72,4],[16,70,2],[19,74,1],[20,77,2],[22,74,2],[24,76,3],[27,74,1],[28,70,4],
+  [32,72,2],[35,76,1],[36,79,2],[38,76,2],[40,78,3],[43,76,1],[44,72,4],[48,74,2],[51,70,1],[52,74,2],[54,77,2]];
+const SJ_SECS=[
+  {ch:['Fmaj7','Fmaj7','Gm7','C7','Am7','D7','Gm7','C7b9'],mel:[...SJ_A,[56,76,2],[58,74,1],[59,72,2],[62,67,2]],lead:'vib'},
+  {ch:['Fmaj7','Fmaj7','Gm7','C7','Am7','D7','Gm7','C7'],mel:[...SJ_A,[56,76,2],[58,74,1],[59,79,2],[62,77,2]],lead:'flu'},
+  {ch:['Bbmaj7','Bbm6','Am7','D7','Gm7','C7','Fmaj7','C7'],mel:[[0,74,2],[2,77,2],[4,81,4],[8,80,2],[10,77,2],[12,73,4],[16,72,2],[18,76,2],[20,79,3],[23,76,1],
+    [24,78,2],[26,81,2],[28,78,4],[32,77,2],[34,74,2],[36,70,3],[39,74,1],[40,76,2],[42,79,2],[44,82,4],[48,81,3],[51,79,1],[52,77,4],[56,76,2],[58,74,2],[60,72,4]],lead:'vib'},
+  {ch:['Fmaj7','Fmaj7','Gm7','C7','Am7','D7','Gm7','C7b9'],mel:[...SJ_A,[56,76,2],[58,74,1],[59,72,2],[62,67,2]],lead:'both'}];
+const SJ=[];for(const sec of SJ_SECS){const m=mkVib(sec.mel);for(let i=0;i<64;i++)SJ.push({ch:SJ_CH[sec.ch[Math.floor(i/8)]],mel:m[i],lead:sec.lead})}
+const SJ_COMP=[0,3,5,8,10,13],SJ_RIM=[0,3,6,10,12],SJ_X=.125;
+function rim(t,vol){
   if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate*.08,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)}
-  const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=NOISE;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
-  src.connect(f);f.connect(g);g.connect(master);src.start(t);src.stop(t+len+.02);
+  const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=NOISE;f.type='bandpass';f.frequency.value=2600;f.Q.value=4;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);src.connect(f);f.connect(g);g.connect(master);src.start(t);src.stop(t+.06);
 }
 function samba(){
   while(bNext<AC.currentTime+.3){
-    const st=bStep%SONG.length,S=SONG[st],pos=st%4,t=bNext-pos*SX+SWING[pos]*4*SX,b8=st%8,s16=st%16,[bs,ch]=S.ch;
-    if(b8===0)chip(110,t,.1,.26,'triangle',-45);                               // surdo de 2ª (abafado)
-    if(b8===4)chip(82,t,.34,.42,'triangle',-35);                               // surdo de 1ª (aberto)
-    if(b8===0)chip(mf(bs-12),t,.12,.13,'triangle');
-    if(b8===3||b8===4)chip(mf(bs-5-12),t,b8===4?.24:.1,.12,'triangle');
-    if(b8===7)chip(mf(bs-12),t,.09,.10,'triangle');
-    hit(t,S.brk?(pos===3?.10:.05):(pos===3?.07:pos===0?.035:.02),1800,'bandpass',.045);   // caixa
-    if(TAMB[s16]||(S.brk&&s16>=12))hit(t,S.brk?.12:.08,4800,'bandpass',.03);              // tamborim (repique no breque)
-    hit(t,pos%2?.012:.022,8000,'highpass',.025);                                         // ganzá
-    if(AGO[s16]&&!S.brk)chip(AGO[s16],t,.06,.02,'p12');                                   // agogô
-    if(s16===6&&(S.brk||st%32===6))cuica(t,true);if(S.brk&&s16===14)cuica(t,false);      // cuíca
-    if(!S.brk)chip(mf(ch[st%ch.length]+12),t,SX*.9,.013,'p12');                         // arpejo de 8 bits
-    if(S.mel)chip(mf(S.mel[0]),t,SX*S.mel[1]*.95+.02,.045,'p25',0,S.mel[1]>=3);           // melodia
-    bNext+=SX;bStep++;
+    const st=bStep%SJ.length,S=SJ[st],t=bNext,b8=st%8,s16=st%16,[bs,ch]=S.ch,E=SJ_X;
+    if(b8===0)voice(mf(bs),t,E*3.2,.10,'sine',.015);                              // baixo: tônica
+    if(b8===3)voice(mf(bs+7),t,E*1.2,.07,'sine',.015);                            // anacruse na quinta
+    if(b8===4)voice(mf(bs+7-12),t,E*3.5,.10,'sine',.015);                         // quinta grave no 2
+    if(b8===4)voice(62,t,.28,.16,'sine',.005);                                    // surdo leve no 2
+    if(SJ_COMP.includes(s16))ch.forEach(n=>{voice(mf(n),t,E*1.6,.016,'sine',.01);voice(mf(n+12),t,E*.9,.005,'triangle',.008)});
+    if(SJ_RIM.includes(s16))rim(t,.035);                                          // aro, tipo tamborim abafado
+    shaker(t,st%4===3?.06:st%2?.02:.032);                                         // chocalho com acento no "a"
+    const m=S.mel;
+    if(m){
+      if(S.lead!=='flu')voice(mf(m[0]),t,E*m[1]+.45,.045,'sine',.005,5.5);        // vibrafone
+      if(S.lead!=='vib')voice(mf(m[0]+(S.lead==='both'?12:0)),t,E*m[1]*1.05,.03,'sine',.04,5);   // flauta
+    }
+    bNext+=E;bStep++;
   }
 }
 function titleMusic(){
