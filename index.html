@@ -928,11 +928,16 @@ function resize(){
   for(const[id,i]of[['bp',0],['bm',1]])Object.assign($(id).style,{width:tb+'px',height:tb+'px',top:(t+2)+'px',left:(l+cw-(i+1)*(tb+4))+'px'});
   $('rot').style.display=innerHeight>innerWidth?'grid':'none';
 }
-addEventListener('resize',resize);resize();
+let lastVW=0,lastVH=0;
+function checkSize(){if(innerWidth!==lastVW||innerHeight!==lastVH){lastVW=innerWidth;lastVH=innerHeight;resize()}}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>{for(const ms of[50,250,600,1200])setTimeout(resize,ms)});
+if(window.visualViewport)visualViewport.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>setTimeout(resize,100));
+resize();
 let lastCtl='';
 function ctlVis(){const v=G.state==='title'||G.state==='over'?'none':'grid';if(v!==lastCtl){lastCtl=v;for(const id in KEYS)$(id).style.display=v;$('bp').style.display=v}}
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);ctlVis();render();requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;checkSize();update(dt);ctlVis();render();requestAnimationFrame(frame)}
 newRound();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 (document.fonts?Promise.all([document.fonts.load('8px "Silkscreen"'),document.fonts.load('bold 16px "Silkscreen"')]).catch(()=>{}):Promise.resolve()).finally(()=>requestAnimationFrame(frame));
