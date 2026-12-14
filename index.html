@@ -279,18 +279,18 @@ function updCop(dt){
     return;
   }
   if(cop.inElev){
-    const e=cop.el;if(e.state==='stop'&&doorOpen(e)>.85&&inp.d){cop.inElev=false;cop.el=null;cop.f=e.pos;cop.x=e.x;cop.exitCool=.6;cop.duck=false;inp.d=false;$('kd').classList.remove('on')}
+    const e=cop.el;if(e.state==='stop'&&doorOpen(e)>.85&&inp.d){cop.inElev=false;cop.el=null;cop.f=e.pos;cop.x=e.x;cop.exitCool=.6;cop.duck=false;inp.d=false;$('kd').classList.remove('on');SFX.unboard()}
     return;
   }
   cop.exitCool-=dt;cop.inv-=dt;
   if(cop.stun>0){cop.stun-=dt;cop.duck=false}
   else{
-    if(inp.d&&canDown()){cop.f--;cop.ride={t:0,dir:-1};cop.duck=false;SFX.ride();return}
+    if(inp.d&&canDown()){cop.f--;cop.ride={t:0,dir:-1};cop.duck=false;SFX.escDown();return}
     cop.duck=inp.d&&cop.y===0;
     let mv=(inp.r?1:0)-(inp.l?1:0);if(cop.duck)mv=0;
     if(mv){cop.dir=mv;cop.x+=mv*SPEED*dt;cop.anim+=dt}else cop.anim=0;
     if(inp.up){
-      const ne=nearElev();if(ne){cop.inElev=true;cop.el=ne;cop.x=ne.x;SFX.ding()}
+      const ne=nearElev();if(ne){cop.inElev=true;cop.el=ne;cop.x=ne.x;SFX.board()}
       else if(cop.y===0&&!cop.duck){cop.vy=JV;SFX.jump()}
     }
   }
@@ -301,7 +301,7 @@ function updCop(dt){
     if(along>=0&&cop.y<=along*(FY-CEIL)/110+3){        // pisou na escada (correndo ou pulando)
       const p0=clamp(along/110,0,.85);
       cop.x=lerp(ux,topX(cop.f),p0);cop.y=0;cop.vy=0;cop.duck=false;
-      cop.ride={t:0,dir:1,p0,dur:RIDE*(1-p0)+.05};SFX.ride();
+      cop.ride={t:0,dir:1,p0,dur:RIDE*(1-p0)+.05};SFX.escUp();
     }
   }
 }
@@ -772,6 +772,10 @@ const SFX={
   jump:()=>tone(330,.12,'square',.04,220),hit:()=>tone(150,.2,'triangle',.12,-70),
   item:()=>{tone(880,.06,'square',.035);tone(1320,.08,'square',.035,0,.06)},
   ding:()=>{tone(1046,.25,'sine',.05);tone(784,.35,'sine',.05,0,.18)},ride:()=>tone(220,.3,'triangle',.04,110),
+  board:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.18,'square',.06,0,i*.07)),          // embarque: arpejo subindo
+  unboard:()=>[1046,784,659,523].forEach((f,i)=>tone(f,.18,'square',.06,0,i*.07)),        // desembarque: arpejo descendo
+  escUp:()=>{tone(330,.35,'triangle',.09,330);tone(660,.12,'square',.04,0,.32)},           // escada: sobe
+  escDown:()=>{tone(660,.35,'triangle',.09,-330);tone(330,.12,'square',.04,0,.32)},        // escada: desce
   caught:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.15,'square',.045,0,i*.12)),
   lose:()=>[392,330,262,196].forEach((f,i)=>tone(f,.2,'triangle',.08,0,i*.16)),
   plane:()=>tone(600,.5,'sawtooth',.035,-450),
